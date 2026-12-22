@@ -130,49 +130,11 @@ extension UIStackView {
 }
 
 extension UIScrollView {
-    private static var frameGuideKey: UInt8 = 0
-    private static var contentGuideKey: UInt8 = 0
-
-    /// Tracks the scroll view's own bounds.
-    var frameLayoutGuide: UILayoutGuide {
-        legacyGuide(key: &UIScrollView.frameGuideKey) { guide in
-            [
-                guide.leadingAnchor.constraint(equalTo: self.leadingAnchor),
-                guide.trailingAnchor.constraint(equalTo: self.trailingAnchor),
-                guide.topAnchor.constraint(equalTo: self.topAnchor),
-                guide.bottomAnchor.constraint(equalTo: self.bottomAnchor),
-            ]
-        }
-    }
-
-    /// Tracks the scrollable content. Before iOS 11 a scroll view's subview
-    /// constraints *are* its content, so this pins to the same edges -- which is
-    /// exactly what the pre-11 idiom did by constraining directly to the scroll
-    /// view.
-    var contentLayoutGuide: UILayoutGuide {
-        legacyGuide(key: &UIScrollView.contentGuideKey) { guide in
-            [
-                guide.leadingAnchor.constraint(equalTo: self.leadingAnchor),
-                guide.trailingAnchor.constraint(equalTo: self.trailingAnchor),
-                guide.topAnchor.constraint(equalTo: self.topAnchor),
-                guide.bottomAnchor.constraint(equalTo: self.bottomAnchor),
-            ]
-        }
-    }
-
-    private func legacyGuide(
-        key: UnsafeRawPointer,
-        constraints: (UILayoutGuide) -> [NSLayoutConstraint]
-    ) -> UILayoutGuide {
-        if let existing = objc_getAssociatedObject(self, key) as? UILayoutGuide {
-            return existing
-        }
-        let guide = UILayoutGuide()
-        addLayoutGuide(guide)
-        NSLayoutConstraint.activate(constraints(guide))
-        objc_setAssociatedObject(self, key, guide, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
-        return guide
-    }
+    // Before iOS 11, edge constraints to the scroll view describe its content
+    // and width constraints describe its frame. Interposing UILayoutGuides
+    // makes tall content collapse the player above the scroll view on iOS 10.
+    var contentLayoutGuide: UIScrollView { self }
+    var frameLayoutGuide: UIScrollView { self }
 }
 
 extension UIControl.ContentHorizontalAlignment {
